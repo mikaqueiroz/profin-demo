@@ -1,0 +1,29 @@
+name: Verificação
+# Roda a cada envio: tipos, testes do front, lint das migrations, testes de SQL (banco em memória) e conferência dos arquivos de deploy gerados.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npm run typecheck
+      - name: Testes do front
+        run: npm test
+      - name: Lint das migrations
+        run: npm run lint:migrations
+      - name: Testes de SQL
+        run: npm run test:sql
+      - name: Arquivos de deploy em dia
+        run: |
+          npm run build:deploy
+          git diff --exit-code --stat supabase/deploy || (echo "Os arquivos de deploy estão desatualizados: rode npm run build:deploy e envie o resultado." && exit 1)
